@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Number Guessing Game</title>
+    <style>
+        :root {
+            --bg-color: #121214;
+            --card-bg: #1a1a1e;
+            --primary: #655fdf;
+            --primary-hover: #4338ca;
+            --text: #f8f4f4;
+            --text-muted: #a1a1aa;
+            --success: #81c522;
+            --error: #a11414;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color:transparentbackground;
+            color: rgb(150, 64, 64);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .app-container {
+            background-color:glassmorphic;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 25px;
+        }
+
+        .setup-screen, .game-screen {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .input-group {
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input {
+            background-color: #262659;
+            border: 2px solid #aa0041;
+            border-radius: 12px;
+            color: var(--text);
+            padding: 14px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+            -webkit-appearance: fieldset;
+            appearance: fieldset;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-top: 10px;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .stats-badge {
+            background-color: #422873;
+            padding: 8px 16px;
+            border-radius: 20px;
+            display: inline-block;
+            margin: 0 auto 15px auto;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .stats-badge strong {
+            color: var(--text);
+        }
+
+        .feedback-msg {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 15px 0;
+            min-height: 28px;
+        }
+
+        .feedback-msg.high, .feedback-msg.low { color: #f59e0b; }
+        .feedback-msg.win { color: var(--success); }
+        .feedback-msg.lost { color: var(--error); }
+
+        .range-hint {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div id="setupScreen" class="setup-screen">
+            <div>
+                <h1>Guessing Game</h1>
+                <p class="subtitle">Set up your parameters to begin</p>
+            </div>
+            
+            <div class="input-group">
+                <label for="startVal">Starting Value</label>
+                <input type="number" id="startVal" value="1">
+            </div>
+
+            <div class="input-group">
+                <label for="endVal">Ending Value</label>
+                <input type="number" id="endVal" value="100">
+            </div>
+
+            <div class="input-group">
+                <label for="maxGuesses">Number of Guesses Allowed</label>
+                <input type="number" id="maxGuesses" value="7">
+            </div>
+
+            <button onclick="startGame()">Start Game</button>
+        </div>
+
+        <div id="gameScreen" class="game-screen hidden">
+            <div>
+                <h1>Guess the Number</h1>
+                <p class="range-hint" id="rangeHint">Range: 1 to 100</p>
+            </div>
+
+            <div class="stats-badge">
+                Guesses Remaining: <strong id="guessesLeft">7</strong>
+            </div>
+
+            <div id="feedback" class="feedback-msg"></div>
+
+            <div class="input-group" id="guessInputGroup">
+                <label for="userGuess">Enter your guess</label>
+                <input type="number" id="userGuess" placeholder="Type here...">
+                <button id="submitGuessBtn" onclick="makeGuess()">Submit Guess</button>
+            </div>
+
+            <button id="resetBtn" class="hidden" onclick="resetGame()" style="background-color: #3f3f46; box-shadow: none;">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Game state variables
+        let targetNumber = 0;
+        let totalGuessesAllowed = 0;
+        let guessesRemaining = 0;
+
+        function startGame() {
+            const start = parseInt(document.getElementById('startVal').value);
+            const end = parseInt(document.getElementById('endVal').value);
+            totalGuessesAllowed = parseInt(document.getElementById('maxGuesses').value);
+
+            // Validation check to make sure end is greater than start
+            if (isNaN(start) || isNaN(end) || isNaN(totalGuessesAllowed)) {
+                alert("Please fill out all fields with valid numbers.");
+                return;
+            }
+            if (start >= end) {
+                alert("Ending value must be greater than starting value!");
+                return;
+            }
+            if (totalGuessesAllowed <= 0) {
+                alert("You need at least 1 guess allowance!");
+                return;
+            }
+
+            // Generate secret number logic equivalent to: random.randint(start, end)
+            targetNumber = Math.floor(Math.random() * (end - start + 1)) + start;
+            guessesRemaining = totalGuessesAllowed;
+
+            // UI updates
+            document.getElementById('rangeHint').textContent = `Range: ${start} to ${end}`;
+            document.getElementById('guessesLeft').textContent = guessesRemaining;
+            document.getElementById('feedback').textContent = "Good luck!";
+            document.getElementById('feedback').className = "feedback-msg";
+            
+            // Clean up inputs and toggle views
+            document.getElementById('userGuess').value = '';
+            document.getElementById('guessInputGroup').classList.remove('hidden');
+            document.getElementById('resetBtn').classList.add('hidden');
+            document.getElementById('setupScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+        }
+
+        function makeGuess() {
+            const guessInput = document.getElementById('userGuess');
+            const guess = parseInt(guessInput.value);
+            const feedback = document.getElementById('feedback');
+
+            if (isNaN(guess)) {
+                feedback.textContent = "Please enter a valid number!";
+                return;
+            }
+
+            guessesRemaining--;
+            document.getElementById('guessesLeft').textContent = guessesRemaining;
+
+            // Exact logic match to your Python conditions
+            if (guess === targetNumber) {
+                feedback.textContent = "🎉 You win!";
+                feedback.className = "feedback-msg win";
+                endGame();
+            } else if (guess > targetNumber) {
+                feedback.textContent = "📉 It's too high!";
+                feedback.className = "feedback-msg high";
+            } else {
+                feedback.textContent = "📈 It's too low!";
+                feedback.className = "feedback-msg low";
+            }
+
+            // Python equivalent of the 'for-else' block triggering when range loop expires
+            if (guessesRemaining === 0 && guess !== targetNumber) {
+                feedback.innerHTML = `❌ You lost!<br><span style="font-size: 0.95rem; font-weight: normal; color: var(--text-muted)">The number was: <strong>${targetNumber}</strong></span>`;
+                feedback.className = "feedback-msg lost";
+                endGame();
+            }
+
+            guessInput.value = '';
+            guessInput.focus();
+        }
+
+        function endGame() {
+            // Hide guess input mechanisms and offer reset
+            document.getElementById('guessInputGroup').classList.add('hidden');
+            document.getElementById('resetBtn').classList.remove('hidden');
+        }
+
+        function resetGame() {
+            // Flip back to setup screen
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('setupScreen').classList.remove('hidden');
+        }
+
+        // Allow pressing "Enter" key on keyboard/mobile keypad to submit guess
+        document.getElementById('userGuess').addEventListener('keyup', function(event) {
+            if (event.key === 'Enter') {
+                makeGuess();
+            }
+        });
+    </script>
+</body>
+</html>
